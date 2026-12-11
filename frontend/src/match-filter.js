@@ -1,5 +1,5 @@
 const storageKey = "better-scrapers.match-filter.v1";
-const defaults = { duration: true, seconds: 10, fingerprints: true, minimum: 1 };
+const defaults = { hideByDefault: true, duration: true, seconds: 10, fingerprints: true, minimum: 1 };
 const hiddenClass = "better-scrapers-unmatched";
 
 export function qualifies({ video, state }, rules) {
@@ -17,10 +17,34 @@ export function createMatchFilter(document) {
   let rules = { ...defaults };
   try { Object.assign(rules, JSON.parse(document.defaultView.localStorage.getItem(storageKey))); } catch {}
   let section;
+  let initializedToggle;
+  let visitUrl;
+  let guardedToolbar;
+  function guardApply(event) {
+    const button = event.target.closest?.("button");
+    if (!button || !/^Apply all\b/i.test(button.textContent.trim())) return;
+    const list = guardedToolbar.parentElement.querySelector('[role="region"][aria-label="Videos"]');
+    if (!list?.querySelector("." + hiddenClass)) return;
+    const elements = list[Object.keys(list).find(key => key.startsWith("__reactProps$"))]?.children;
+    const unsafe = Array.from(list.children).some((row, index) =>
+      row.classList.contains(hiddenClass) && !elements?.[index]?.props?.state?.saved);
+    if (unsafe) {
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      document.defaultView.alert("Apply all includes hidden unmatched results. Apply visible matches individually, or show unmatched results to review the full batch.");
+    }
+  }
+  function attachGuard(toolbar) {
+    if (toolbar === guardedToolbar) return;
+    guardedToolbar?.removeEventListener("click", guardApply, true);
+    guardedToolbar = toolbar;
+    toolbar?.addEventListener("click", guardApply, true);
+  }
   function buildSection() {
     const fieldset = document.createElement("fieldset");
     fieldset.className = "space-y-2 text-xs";
     fieldset.innerHTML = `<legend class="text-sm font-bold">Show/Hide unmatched button settings</legend>
+      <fieldset><legend>Button default state</legend><label><input type="checkbox" role="switch" name="hideByDefault"> Hide unmatched results</label></fieldset>
       <div><label><input type="checkbox" name="duration"> Duration must be within</label>
       <input class="bg-input border border-border rounded px-1 w-16" type="number" name="seconds" aria-label="Allowable duration difference in seconds" min="0" step="1"> seconds</div>
       <label class="block"><input type="checkbox" name="fingerprints"> Require fingerprint match</label>
@@ -51,7 +75,18 @@ export function createMatchFilter(document) {
     const settings = root?.querySelector('button[aria-label="Tagger settings"]');
     const toolbar = settings?.parentElement;
     const toggle = toolbar?.querySelector('button[aria-pressed]');
-    if (!toggle || !/^(hide|show) unmatched$/i.test(toggle.textContent.trim())) return;
+    if (!toggle || !/^(hide|show) unmatched$/i.test(toggle.textContent.trim())) {
+      initializedToggle = undefined;
+      attachGuard(undefined);
+      return;
+    }
+    attachGuard(toolbar);
+    const url = document.defaultView.location.href;
+    if (toggle !== initializedToggle || url !== visitUrl) {
+      initializedToggle = toggle;
+      visitUrl = url;
+      if ((toggle.getAttribute("aria-pressed") === "true") !== rules.hideByDefault) toggle.click();
+    }
     const panel = toolbar.nextElementSibling;
     if (settings.getAttribute("aria-expanded") === "true" && panel?.classList.contains("bg-card")) {
       section ??= buildSection();
@@ -69,6 +104,8 @@ export function createMatchFilter(document) {
     });
   }
   function clear() {
+    attachGuard(undefined);
+    initializedToggle = undefined;
     section?.remove();
     for (const row of document.querySelectorAll("." + hiddenClass)) row.classList.remove(hiddenClass);
   }

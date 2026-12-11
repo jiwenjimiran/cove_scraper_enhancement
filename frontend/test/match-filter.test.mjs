@@ -18,3 +18,30 @@ test("selected candidate must meet every enabled filter", () => {
   assert.equal(qualifies(props, {...rules, fingerprints:false}), false);
   assert.ok(qualifies(props, {...rules, duration:false, fingerprints:false}));
 });
+
+test("default hide respects manual toggles and blocks bulk apply on hidden candidates", async () => {
+  const { JSDOM } = await import("jsdom");
+  const { createMatchFilter } = await import("../src/match-filter.js");
+  const {window} = new JSDOM('<main><header><button aria-pressed="false">Hide Unmatched</button><button>Apply all (1)</button><button aria-label="Tagger settings" aria-expanded="true"></button></header><section class="bg-card"></section><div class="divide-y" role="region" aria-label="Videos"><article></article></div></main>', {url:"https://cove.test/videos"});
+  const doc = window.document;
+  const [toggle, apply] = doc.querySelectorAll("button");
+  toggle.onclick = () => toggle.setAttribute("aria-pressed", String(toggle.getAttribute("aria-pressed") !== "true"));
+  let applied = 0;
+  apply.onclick = () => applied++;
+  window.alert = () => {};
+  const list = doc.querySelector(".divide-y");
+  list.__reactProps$test = {children:[{props:{video:{files:[]}, state:{results:[{}]}}}]};
+  const filter = createMatchFilter(doc);
+  filter.sync();
+  assert.equal(toggle.getAttribute("aria-pressed"), "true");
+  apply.click();
+  assert.equal(applied, 0);
+  toggle.click();
+  filter.sync();
+  apply.click();
+  assert.equal(applied, 1);
+  doc.querySelector("[name=hideByDefault]").click();
+  filter.clear();
+  createMatchFilter(doc).sync();
+  assert.equal(toggle.getAttribute("aria-pressed"), "false");
+});
