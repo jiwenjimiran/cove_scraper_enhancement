@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 - 2026-12-11
+
+Renamed the tagger settings section to “Show/Hide unmatched button settings”.
+
 ## 1.4.0 - 2026-12-11
 
 The video tagger settings now let you filter the selected match by duration difference and fingerprint match count. Hide Unmatched defaults to a 10-second tolerance and at least one fingerprint match.

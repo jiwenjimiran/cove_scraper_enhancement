@@ -20,7 +20,7 @@ export function createMatchFilter(document) {
   function buildSection() {
     const fieldset = document.createElement("fieldset");
     fieldset.className = "space-y-2 text-xs";
-    fieldset.innerHTML = `<legend class="text-sm font-bold">Show/Hide entries button settings</legend>
+    fieldset.innerHTML = `<legend class="text-sm font-bold">Show/Hide unmatched button settings</legend>
       <div><label><input type="checkbox" name="duration"> Duration must be within</label>
       <input class="bg-input border border-border rounded px-1 w-16" type="number" name="seconds" aria-label="Allowable duration difference in seconds" min="0" step="1"> seconds</div>
       <label class="block"><input type="checkbox" name="fingerprints"> Require fingerprint match</label>

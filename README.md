@@ -42,7 +42,7 @@ dotnet run --project tests/BetterScrapers.SettingsChecks -c Release
 .\scripts\package.ps1
 ```
 
-The package script creates a versioned ZIP in `artifacts`, such as `artifacts\io.github.jiwenjimiran.better-scrapers-1.4.0.zip`. Use `-Install` to also copy the extracted package into Cove's local extensions directory.
+The package script creates a versioned ZIP in `artifacts`, such as `artifacts\io.github.jiwenjimiran.better-scrapers-1.4.1.zip`. Use `-Install` to also copy the extracted package into Cove's local extensions directory.
 
 ## How it works
 
