@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0 - 2026-12-11
+
+The video tagger settings now let you filter the selected match by duration difference and fingerprint match count. Hide Unmatched defaults to a 10-second tolerance and at least one fingerprint match.
+
 ## 1.3.2 - 2026-09-26
 
 - Fix saved settings appearing to reset after refresh and scraping continuing to use default values: the settings endpoint now correctly returns stored settings.

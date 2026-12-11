@@ -1,14 +1,17 @@
+import { createMatchFilter } from "./match-filter.js";
 import { DEFAULT_SETTINGS, normalizeSettings } from "./api.js";
 const CONTROLS_ID="better-scrapers-controls", STYLE_ID="better-scrapers-styles", ORIGINAL_ATTRIBUTE="data-better-scrapers-original";
 
 export function chunk(items,size){const groups=[];for(let i=0;i<items.length;i+=size)groups.push(items.slice(i,i+size));return groups;}
 
 export function createBetterScrapersController({document,location,MutationObserver,settingsProvider,delay=sleep}){
+  const matchFilter = createMatchFilter(document);
   let observer,scheduled=false,running=false,cancelled=false;
   function start(){injectStyles(document);observer=new MutationObserver(schedule);observer.observe(document.documentElement,{attributes:true,childList:true,subtree:true});ensureControls();}
-  function stop(){cancelled=true;observer?.disconnect();cleanup();document.getElementById(STYLE_ID)?.remove();}
+  function stop(){cancelled=true;observer?.disconnect();matchFilter.clear();cleanup();document.getElementById(STYLE_ID)?.remove();}
   function schedule(){if(scheduled)return;scheduled=true;queueMicrotask(()=>{scheduled=false;ensureControls();});}
   function ensureControls(){
+    matchFilter.sync();
     if(new URLSearchParams(location.search).get("view")!=="tagger")return cleanup();
     const tagger=findVideoTagger(document);if(!tagger)return cleanup();const existing=tagger.toolbar.querySelector(`#${CONTROLS_ID}`);if(existing){syncSelectedButton(existing,tagger.list);return;}
     cleanup();tagger.original.setAttribute(ORIGINAL_ATTRIBUTE,"true");tagger.original.style.display="none";
@@ -94,4 +97,4 @@ function setBusy(controls,busy,active){for(const button of controls.querySelecto
 function setButtonLabel(button,label){button.querySelector("[data-label]").textContent=label;}
 function setStatus(controls,message){controls.querySelector('[role="status"]').textContent=message;}
 function sleep(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
-function injectStyles(document){if(document.getElementById(STYLE_ID))return;const style=document.createElement("style");style.id=STYLE_ID;style.textContent=`#${CONTROLS_ID}>button{cursor:pointer}#${CONTROLS_ID}>button:disabled{cursor:not-allowed}`;document.head.appendChild(style);}
+function injectStyles(document){if(document.getElementById(STYLE_ID))return;const style=document.createElement("style");style.id=STYLE_ID;style.textContent=`.better-scrapers-unmatched{display:none!important}#${CONTROLS_ID}>button{cursor:pointer}#${CONTROLS_ID}>button:disabled{cursor:not-allowed}`;document.head.appendChild(style);}

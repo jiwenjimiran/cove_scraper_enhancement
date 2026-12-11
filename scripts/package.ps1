@@ -1,6 +1,6 @@
 param(
     [string]$Configuration = "Release",
-    [string]$Version = "1.3.2",
+    [string]$Version = "1.4.0",
     [switch]$NoRestore,
     [switch]$Install
 )
@@ -30,7 +30,7 @@ if (-not $NoRestore) {
 }
 dotnet build $project -c $Configuration --no-restore
 if ($LASTEXITCODE -ne 0) { throw "Extension build failed with exit code $LASTEXITCODE." }
-dotnet publish $project -c $Configuration -o $publishDir --no-build --no-restore
+dotnet publish $project -c $Configuration -o $publishDir --no-restore
 if ($LASTEXITCODE -ne 0) { throw "Extension publish failed with exit code $LASTEXITCODE." }
 Compress-Archive -Path (Join-Path $publishDir "*") -DestinationPath $zipPath -CompressionLevel Optimal
 
