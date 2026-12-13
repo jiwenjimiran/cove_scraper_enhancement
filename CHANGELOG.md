@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0 - 2026-12-13
+
+Apply all - all pages queues the filtered video IDs in Cove Jobs. Owner access and a Cove build supporting /api/videos/find-ids are required. The job searches each page, applies qualifying top results and reports progress. Saved match rules apply even when unmatched results are visible.
+
 ## 1.5.1 - 2026-12-12
 
 Apply all now counts and applies ready visible matches when the extension hides results. Cancel stops subsequent imports.

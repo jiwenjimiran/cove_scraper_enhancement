@@ -4,6 +4,7 @@ using System.Text.Json;
 using Cove.BetterScrapers;
 using Cove.Plugins;
 
+await BatchChecks.Run();
 const string SettingsPath = "/api/ext/better-scrapers/settings";
 var store = new MemoryStore();
 var saved = new BetterScrapersSettings

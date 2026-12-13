@@ -1,3 +1,4 @@
+import { createAllPages } from "./all-pages.js";
 const storageKey = "better-scrapers.match-filter.v1";
 const defaults = { hideByDefault: true, duration: true, seconds: 10, fingerprints: true, minimum: 1 };
 const hiddenClass = "better-scrapers-unmatched";
@@ -16,6 +17,7 @@ export function qualifies({ video, state }, rules) {
 export function createMatchFilter(document) {
   let rules = { ...defaults };
   try { Object.assign(rules, JSON.parse(document.defaultView.localStorage.getItem(storageKey))); } catch {}
+  const allPages = createAllPages(document);
   let section;
   let initializedToggle;
   let visitUrl;
@@ -83,7 +85,7 @@ export function createMatchFilter(document) {
 
   function syncApply(toolbar, list, active) {
     const native = Array.from(toolbar.querySelectorAll("button")).find(button =>
-      button !== filteredButton && /^Apply all\b/i.test(button.textContent.trim()));
+      button !== filteredButton && !button.hasAttribute("data-all-pages") && /^Apply all\b/i.test(button.textContent.trim()));
     if (native !== nativeButton) restoreButton();
     if (!native || (!running && (!active || !list.querySelector("." + hiddenClass)))) {
       restoreButton();
@@ -140,6 +142,7 @@ export function createMatchFilter(document) {
     const toolbar = settings?.parentElement;
     const toggle = toolbar?.querySelector('button[aria-pressed]');
     if (!toggle || !/^(hide|show) unmatched$/i.test(toggle.textContent.trim())) {
+      allPages.clear();
       initializedToggle = undefined;
       restoreButton();
       return;
@@ -167,8 +170,10 @@ export function createMatchFilter(document) {
       if (row.classList.contains(hiddenClass) !== hide) row.classList.toggle(hiddenClass, hide);
     });
     syncApply(toolbar, list, active);
+    allPages.sync(toolbar, list, rules);
   }
   function clear() {
+    allPages.clear();
     restoreButton();
     initializedToggle = undefined;
     section?.remove();

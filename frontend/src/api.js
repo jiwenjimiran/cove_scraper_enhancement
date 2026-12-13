@@ -3,7 +3,7 @@ const SETTINGS_URL = "/api/ext/better-scrapers/settings";
 export function normalizeSettings(value = {}) { value ||= {}; return { batchSize: clamp(value.batchSize,1,100,5), pauseSeconds: clamp(value.pauseSeconds,0,3600,5), useBackoff: value.useBackoff !== false, maximumBackoff: clamp(value.maximumBackoff,1,3600,600), automaticallySaveAfterScrape: value.automaticallySaveAfterScrape === true }; }
 export async function loadSettings() { return normalizeSettings(await request(SETTINGS_URL)); }
 export async function saveSettings(value) { return normalizeSettings(await request(SETTINGS_URL,{method:"PUT",body:JSON.stringify(normalizeSettings(value))})); }
-async function request(url, options={}) {
+export async function request(url, options={}) {
   const token=globalThis.localStorage?.getItem("cove_access_token");
   const response=await fetch(url,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(token?{Authorization:`Bearer ${token}`}:{}) ,...(options.headers||{})}});
   const text=await response.text(); let body; try { body=text?JSON.parse(text):null; } catch { body=text; }

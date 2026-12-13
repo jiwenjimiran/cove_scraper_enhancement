@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <ItemGroup>
+    <Compile Include="../../src/BetterScrapers/AllPagesJob.cs" Link="AllPagesJob.cs" />
     <Compile Include="../../src/BetterScrapers/BetterScrapersExtension.cs" Link="BetterScrapersExtension.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseLocalCovePlugins)' == 'true'">

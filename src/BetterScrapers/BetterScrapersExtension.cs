@@ -17,7 +17,7 @@ public sealed class BetterScrapersExtension : IExtension, IUIExtension, IStatefu
 
     public string Id => ExtensionId;
     public string Name => "Better Scrapers";
-    public string Version => "1.5.1";
+    public string Version => "1.6.0";
     public string? Description => "Rate-limited Scrape All and one-click Save All controls for Cove's video tagger.";
     public string? Author => "jiwenji";
     public string? Url => "https://github.com/jiwenjimiran/cove_scraper_enhancement";
@@ -45,6 +45,10 @@ public sealed class BetterScrapersExtension : IExtension, IUIExtension, IStatefu
 
     public void MapEndpoints(IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapPost("/api/ext/better-scrapers/all-pages", async (HttpContext ctx, AllPagesRequest input) =>
+            AllPagesJob.Queue(ctx, input, await LoadSettingsAsync(ctx.RequestAborted)))
+            .RequireCovePermission("*");
+
         endpoints.MapGet("/api/ext/better-scrapers/settings", async Task<IResult> (HttpContext ctx) =>
             Results.Json(await LoadSettingsAsync(ctx.RequestAborted), JsonOptions))
             .RequireCovePermission("videos.read");
