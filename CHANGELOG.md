@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1 - 2026-12-12
+
+Apply all now counts and applies ready visible matches when the extension hides results. Cancel stops subsequent imports.
+
 ## 1.5.0 - 2026-12-11
 
 Hide unmatched results by default on opening the video tagger. Change this under Button default state. While hiding unmatched results, Apply all is blocked if it would include hidden unsaved results.

@@ -19,26 +19,90 @@ export function createMatchFilter(document) {
   let section;
   let initializedToggle;
   let visitUrl;
-  let guardedToolbar;
-  function guardApply(event) {
-    const button = event.target.closest?.("button");
-    if (!button || !/^Apply all\b/i.test(button.textContent.trim())) return;
-    const list = guardedToolbar.parentElement.querySelector('[role="region"][aria-label="Videos"]');
-    if (!list?.querySelector("." + hiddenClass)) return;
-    const elements = list[Object.keys(list).find(key => key.startsWith("__reactProps$"))]?.children;
-    const unsafe = Array.from(list.children).some((row, index) =>
-      row.classList.contains(hiddenClass) && !elements?.[index]?.props?.state?.saved);
-    if (unsafe) {
-      event.stopImmediatePropagation();
-      event.preventDefault();
-      document.defaultView.alert("Apply all includes hidden unmatched results. Apply visible matches individually, or show unmatched results to review the full batch.");
+  let nativeButton;
+  let filteredButton;
+  let running = false;
+  let cancelled = false;
+
+  function restoreButton() {
+    cancelled = true;
+    filteredButton?.remove();
+    nativeButton?.style.removeProperty("display");
+    nativeButton = filteredButton = undefined;
+  }
+
+  function targets(list) {
+    const key = Object.keys(list).find(name => name.startsWith("__reactProps$"));
+    const elements = list[key]?.children;
+    const ready = [];
+    for (const [index, row] of Array.from(list.children).entries()) {
+      const props = elements?.[index]?.props;
+      if (!props?.video || props.state?.saved || row.classList.contains(hiddenClass)) continue;
+      if (!qualifies(props, rules)) continue;
+      const button = Array.from(row.querySelectorAll("button")).find(item =>
+        !item.disabled && /^Apply(?: \d+ changes?)?$/i.test(item.textContent.trim()));
+      if (button) ready.push({row, button, result: props.state.results[props.state.selectedIndex ?? 0]});
+    }
+    return ready;
+  }
+
+  async function applyVisible(list) {
+    if (running) {
+      cancelled = true;
+      return;
+    }
+    const batch = targets(list);
+    running = true;
+    cancelled = false;
+    filteredButton.textContent = "Cancel apply";
+    try {
+      for (const target of batch) {
+        if (cancelled || !list.isConnected) break;
+        const current = targets(list).find(item => item.row === target.row && item.result === target.result);
+        if (!current) continue;
+        current.button.click();
+        // Let Cove finish this import before starting another one.
+        const deadline = Date.now() + 60000;
+        while (!cancelled && current.row.isConnected) {
+          await new Promise(resolve => setTimeout(resolve, 100));
+          const key = Object.keys(list).find(name => name.startsWith("__reactProps$"));
+          const index = Array.prototype.indexOf.call(list.children, current.row);
+          const state = list[key]?.children?.[index]?.props?.state;
+          if (!state || state.saved || state.error) break;
+          if (Date.now() >= deadline) {
+            document.defaultView.alert("Apply stopped while waiting for Cove. Check the last video before retrying.");
+            return;
+          }
+        }
+      }
+    } finally {
+      running = false;
+      sync();
     }
   }
-  function attachGuard(toolbar) {
-    if (toolbar === guardedToolbar) return;
-    guardedToolbar?.removeEventListener("click", guardApply, true);
-    guardedToolbar = toolbar;
-    toolbar?.addEventListener("click", guardApply, true);
+
+  function syncApply(toolbar, list, active) {
+    const native = Array.from(toolbar.querySelectorAll("button")).find(button =>
+      button !== filteredButton && /^Apply all\b/i.test(button.textContent.trim()));
+    if (native !== nativeButton) restoreButton();
+    if (!native || (!running && (!active || !list.querySelector("." + hiddenClass)))) {
+      restoreButton();
+      return;
+    }
+    if (!filteredButton) {
+      nativeButton = native;
+      filteredButton = native.cloneNode(false);
+      filteredButton.addEventListener("click", () => applyVisible(list));
+      native.style.display = "none";
+      native.after(filteredButton);
+    }
+    if (running) return;
+    const count = targets(list).length;
+    const label = "Apply all (" + count + ")";
+    if (filteredButton.textContent !== label) filteredButton.textContent = label;
+    if (filteredButton.disabled !== !count) filteredButton.disabled = !count;
+    const title = "Apply ready matches on " + count + " visible videos";
+    if (filteredButton.title !== title) filteredButton.title = title;
   }
   function buildSection() {
     const fieldset = document.createElement("fieldset");
@@ -77,10 +141,10 @@ export function createMatchFilter(document) {
     const toggle = toolbar?.querySelector('button[aria-pressed]');
     if (!toggle || !/^(hide|show) unmatched$/i.test(toggle.textContent.trim())) {
       initializedToggle = undefined;
-      attachGuard(undefined);
+      restoreButton();
       return;
     }
-    attachGuard(toolbar);
+
     const url = document.defaultView.location.href;
     if (toggle !== initializedToggle || url !== visitUrl) {
       initializedToggle = toggle;
@@ -102,9 +166,10 @@ export function createMatchFilter(document) {
       const hide = Boolean(active && props?.video && !qualifies(props, rules));
       if (row.classList.contains(hiddenClass) !== hide) row.classList.toggle(hiddenClass, hide);
     });
+    syncApply(toolbar, list, active);
   }
   function clear() {
-    attachGuard(undefined);
+    restoreButton();
     initializedToggle = undefined;
     section?.remove();
     for (const row of document.querySelectorAll("." + hiddenClass)) row.classList.remove(hiddenClass);
