@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1 - 2026-12-13
+
+All-pages jobs now handle legacy performer gender filters like the tagger preview, show performer creation settings before queuing, and fill in newly created performers from scraper results.
+
 ## 1.6.0 - 2026-12-13
 
 Apply all - all pages queues the filtered video IDs in Cove Jobs. Owner access and a Cove build supporting /api/videos/find-ids are required. The job searches each page, applies qualifying top results and reports progress. Saved match rules apply even when unmatched results are visible.

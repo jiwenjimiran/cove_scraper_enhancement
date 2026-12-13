@@ -195,6 +195,7 @@ internal sealed class AllPagesJob(IServiceScopeFactory scopes, AllPagesRequest r
         }
         if (attempt != null)
         {
+            body["hydratePerformers"] = true;
             body["replaceFields"] = replace;
             body["collectionModes"] = modes;
             body["selectedCandidateIndex"] = 0;

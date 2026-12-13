@@ -21,6 +21,24 @@ export function pageQuery(list) {
   }
 }
 
+export function importConfig(saved) {
+  const config = {...saved};
+  const genders = saved.performerGenders;
+  if (!Array.isArray(genders)) return config;
+  const keys = new Set(genders.map(value => value.replace(/[^a-z0-9]/gi, "").toUpperCase()));
+  // Mirror Cove's migration of the formerly inactive gender controls.
+  if ((saved.configVersion ?? 0) < 2) {
+    if (!genders.length) delete config.performerGenders;
+    else if (!keys.has("UNKNOWN")) {
+      config.performerGenders = [...genders, "Unknown"];
+      keys.add("UNKNOWN");
+    }
+  }
+  const all = ["FEMALE", "MALE", "TRANSGENDERFEMALE", "TRANSGENDERMALE", "INTERSEX", "NONBINARY", "UNKNOWN"];
+  if (all.every(key => keys.has(key))) delete config.performerGenders;
+  return config;
+}
+
 export function createAllPages(document) {
   const button = document.createElement("button");
   button.dataset.allPages = "";
@@ -42,11 +60,15 @@ export function createAllPages(document) {
       if (busy || !query) return;
       const source = toolbar.querySelector("select")?.value;
       if (!source) return;
-      const config = JSON.parse(document.defaultView.localStorage.getItem("cove-tagger-config") || "{}");
+      const config = importConfig(JSON.parse(document.defaultView.localStorage.getItem("cove-tagger-config") || "{}"));
+      let performers = config.onlyExistingPerformers === false ? "Create missing performers" : "Existing performers only";
+      if (config.setPerformers === false) performers = "Performer import disabled";
+      else if (source.startsWith("metadata-server:") && config.performerGenders)
+        performers += " · " + (config.performerGenders.join(", ") || "all genders excluded");
       if (source.startsWith("scraper:") && (rules.duration || rules.fingerprints)) {
         return window.alert("Cove scraper results lack duration and fingerprint evidence. Choose a metadata server or disable both match requirements.");
       }
-      if (!window.confirm("Queue " + query.total + " videos across " + pages + " pages using " + source + "? The top result will be applied automatically if it passes your match rules. This includes previously reviewed videos in the filter.")) return;
+      if (!window.confirm("Queue " + query.total + " videos across " + pages + " pages using " + source + "? The top result will be applied automatically if it passes your match rules. This includes previously reviewed videos in the filter.\n\n" + performers)) return;
       busy = true;
       const matchRules = {...rules};
       sync(toolbar, list, rules);

@@ -16,7 +16,7 @@ internal sealed class BatchChecks : IActionDescriptorCollectionProvider, Cove.Co
         var checks = new BatchChecks();
         await using var services = new ServiceCollection().AddLogging()
             .AddSingleton<IActionDescriptorCollectionProvider>(checks).BuildServiceProvider();
-        var input = new AllPagesRequest([1,2,3,4,5], 2, "metadata-server:test", new(true,10,true,1), new());
+        var input = new AllPagesRequest([1,2,3,4,5], 2, "metadata-server:test", new(true,10,true,1), new() { ["onlyExistingPerformers"] = false });
         var job = new AllPagesJob(services.GetRequiredService<IServiceScopeFactory>(), input, new() { PauseSeconds = 0 });
         await job.Run(checks, default);
         if (checks.progress != 1 || string.Join(",",FakeVideos.Events) != "s1,s2,a1,s3,s4,a3,a4,s5,a5")
@@ -39,6 +39,8 @@ public class FakeVideos : ControllerBase
     }
     public Task<ActionResult<object>> ImportFromMetadataServer(int id, JsonObject dto, CancellationToken ct)
     {
+        if (dto["onlyExistingPerformers"]?.GetValue<bool>() != false || dto["setPerformers"]?.GetValue<bool>() != true || dto["performerGenders"] != null)
+            throw new Exception("Incorrect performer settings");
         Events.Add("a"+id);
         if (id == 3) throw new InvalidOperationException("Simulated failure");
         return Task.FromResult<ActionResult<object>>(Ok(new {id}));

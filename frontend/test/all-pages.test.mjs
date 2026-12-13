@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import { createAllPages } from "../src/all-pages.js";
+import { createAllPages, importConfig } from "../src/all-pages.js";
 
 test("all pages snapshots the filtered IDs and queues one job from page two", async t => {
   const {window} = new JSDOM('<header><select><option value="metadata-server:test">test</option></select><button>Apply all</button></header><main></main>', {url:"https://cove.test"});
@@ -32,4 +32,14 @@ test("all pages snapshots the filtered IDs and queues one job from page two", as
   page.state.data.items[0].id = 99;
   await button.onclick();
   assert.equal(calls.length,3);
+});
+
+test("performer filters match Cove migrations and preserve deliberate exclusions", () => {
+  const legacy = {performerGenders:[], onlyExistingPerformers:false};
+  assert.deepEqual(importConfig(legacy), {onlyExistingPerformers:false});
+  assert.deepEqual(importConfig({...legacy, configVersion:2}).performerGenders, []);
+  assert.deepEqual(importConfig({performerGenders:["Female"]}).performerGenders, ["Female","Unknown"]);
+  assert.deepEqual(importConfig({configVersion:2, performerGenders:["Female"]}).performerGenders, ["Female"]);
+  const all = ["Female","Male","Transgender Female","Transgender Male","Intersex","Non-Binary","Unknown"];
+  assert.equal(importConfig({configVersion:2, performerGenders:all}).performerGenders, undefined);
 });
