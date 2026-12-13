@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2 - 2026-12-13
+
+Queue multiple all-pages jobs directly from the tagger. Each submission captures its own selection and settings. Submission errors appear inline.
+
 ## 1.6.1 - 2026-12-13
 
 All-pages jobs now handle legacy performer gender filters like the tagger preview, show performer creation settings before queuing, and fill in newly created performers from scraper results.

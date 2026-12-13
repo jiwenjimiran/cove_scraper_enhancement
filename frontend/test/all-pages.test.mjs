@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
 import { createAllPages, importConfig } from "../src/all-pages.js";
 
-test("all pages snapshots the filtered IDs and queues one job from page two", async t => {
+test("all pages snapshots the filtered IDs and queues separate selections without dialogs", async t => {
   const {window} = new JSDOM('<header><select><option value="metadata-server:test">test</option></select><button>Apply all</button></header><main></main>', {url:"https://cove.test"});
   const doc = window.document;
   const list = doc.querySelector("main");
@@ -14,11 +14,13 @@ test("all pages snapshots the filtered IDs and queues one job from page two", as
   const calls = [];
   globalThis.window = window;
   t.after(() => { delete globalThis.window; window.close(); });
-  window.confirm = () => true;
-  window.alert = () => {};
+  let dialogs = 0;
+  window.confirm = () => ++dialogs;
+  window.alert = () => ++dialogs;
+  let ids = [1,2,3,4,5];
   t.mock.method(globalThis,"fetch",async (url,options) => {
     calls.push([url,JSON.parse(options.body)]);
-    return Response.json({ids:[1,2,3,4,5]});
+    return Response.json({ids});
   });
   const control = createAllPages(doc);
   control.sync(toolbar,list,{duration:true});
@@ -29,9 +31,17 @@ test("all pages snapshots the filtered IDs and queues one job from page two", as
   assert.deepEqual(calls[0][1].objectFilter,{organized:false});
   assert.deepEqual(calls[1][1].ids,[1,2,3,4,5]);
   assert.equal(calls[1][0],"/api/ext/better-scrapers/all-pages");
+  ids = [6,7,8,9,10];
+  page.queryKey[2] = {organized:true};
+  page.state.data.items = [{id:8},{id:9}];
+  control.sync(toolbar,list,{duration:true});
+  await button.onclick();
+  assert.deepEqual(calls[3][1].ids,ids);
   page.state.data.items[0].id = 99;
   await button.onclick();
-  assert.equal(calls.length,3);
+  assert.equal(calls.length,5);
+  assert.equal(dialogs,0);
+  assert.match(toolbar.querySelector("[role=alert]").textContent,/result list changed/);
 });
 
 test("performer filters match Cove migrations and preserve deliberate exclusions", () => {

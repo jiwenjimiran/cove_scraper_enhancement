@@ -22,8 +22,6 @@ public record AllPagesRequest(int[] Ids, int PageSize, string Source, MatchRules
 internal sealed class AllPagesJob(IServiceScopeFactory scopes, AllPagesRequest request, BetterScrapersSettings settings)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
-    private static readonly object QueueLock = new();
-    private static string? lastJob;
     private readonly JsonObject config = request.Config;
     private bool Flag(string key, bool fallback = true) => config[key]?.GetValue<bool>() ?? fallback;
 
@@ -40,14 +38,10 @@ internal sealed class AllPagesJob(IServiceScopeFactory scopes, AllPagesRequest r
         var jobs = services.GetRequiredService<IJobService>();
         var job = new AllPagesJob(services.GetRequiredService<IServiceScopeFactory>(),
             input with { Ids = input.Ids.Distinct().ToArray() }, settings);
-        lock (QueueLock)
-        {
-            if (lastJob != null && jobs.GetJob(lastJob)?.Status is JobStatus.Pending or JobStatus.Running)
-                return Results.Conflict(new { message = "An all-pages job is already queued or running." });
-            lastJob = jobs.Enqueue("better-scrapers", $"Scrape and apply all pages ({input.Ids.Length} videos)", job.Run);
-            return Results.Ok(new { id = lastJob });
-        }
+        var id = jobs.Enqueue("better-scrapers", $"Scrape and apply all pages ({input.Ids.Length} videos)", job.Run);
+        return Results.Ok(new { id });
     }
+
     internal async Task Run(IJobProgress progress, CancellationToken ct)
     {
         int scanned = 0, applied = 0, failed = 0, page = 0;
